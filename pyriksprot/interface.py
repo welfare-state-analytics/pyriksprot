@@ -368,7 +368,11 @@ class Speech(UtteranceMixIn):
             raise ParlaClarinError("utterance list cannot be empty")
 
         if any(self.who != u.who for u in self.utterances):
-            raise ParlaClarinError("multiple speakers in same speech not allowed")
+            raise ParlaClarinError(
+                f"multiple speakers in same speech ({self.speech_id}) not allowed\n"
+                f"speech.who: {self.who}\n"
+                f"utterances.who: {', '.join(u.who for u in self.utterances)}"
+            )
 
     @property
     def filename(self):
