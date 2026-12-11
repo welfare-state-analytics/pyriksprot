@@ -71,16 +71,34 @@ def test_merge_by_chain():
 
     assert [set(x.u_id for x in s) for s in speeches] == [{"1"}, {"2"}]
 
-    # Two utterances with chain but different speaker_note_id should raise ValueError
+    # A known speaker should replace an unknown speaker in a chain
     utterances: list[interface.Utterance] = [
         U(u_id="1", prev_id=None, next_id="2", who="A", speaker_note_id="N1"),
         U(u_id="2", prev_id="1", next_id=None, who="unknown", speaker_note_id="N2"),
     ]
+    speeches: list[list[interface.Utterance]] = MergeByChain.group_utterances_by_chain(
+        utterances, merge_consecutive_unknowns=True
+    )
+    assert len(speeches) == 1
+    assert [u.who for u in speeches[0]] == ["A", "A"]
 
-    with pytest.raises(ValueError):
-        speeches: list[list[interface.Utterance]] = MergeByChain.group_utterances_by_chain(
-            utterances, merge_consecutive_unknowns=True
-        )
+    # The first speaker should win when both speakers are known
+    utterances: list[interface.Utterance] = [
+        U(u_id="1", prev_id=None, next_id="2", who="A", speaker_note_id="N1"),
+        U(u_id="2", prev_id="1", next_id=None, who="B", speaker_note_id="N2"),
+    ]
+    speeches = MergeByChain.group_utterances_by_chain(utterances, merge_consecutive_unknowns=True)
+    assert len(speeches) == 1
+    assert [u.who for u in speeches[0]] == ["A", "A"]
+
+    # A later known speaker should replace an earlier unknown speaker
+    utterances: list[interface.Utterance] = [
+        U(u_id="1", prev_id=None, next_id="2", who="unknown", speaker_note_id="N1"),
+        U(u_id="2", prev_id="1", next_id=None, who="A", speaker_note_id="N2"),
+    ]
+    speeches = MergeByChain.group_utterances_by_chain(utterances, merge_consecutive_unknowns=True)
+    assert len(speeches) == 1
+    assert [u.who for u in speeches[0]] == ["A", "A"]
 
     # Two utterances with chain and same speaker_note_id should be merged
     utterances: list[interface.Utterance] = [

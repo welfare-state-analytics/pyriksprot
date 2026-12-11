@@ -155,7 +155,24 @@ class MergeByChain(IMergeStrategy):
                         logger.warning(f"u[{u.u_id}]: current prev_id differs from first u.u_id '{speech[0].u_id}'")
 
                     if speech[0].who != u.who:
-                        raise ValueError(f"u[{u.u_id}]: multiple who ids in current speech '{speech[0].who}'")
+                        if "unknown" in (speech[0].who, u.who):
+                            if speech[0].who == "unknown":
+                                speech[0].who = u.who
+                                logger.warning(
+                                    f"u[{u.u_id}]: who 'unknown' in current speech was unknown, updated to '{u.who}'"
+                                )
+                            elif u.who == "unknown":
+                                logger.warning(f"u[{u.u_id}]: updating unknown who in speech to '{speech[0].who}'")
+                                u.who = speech[0].who
+                            for prev_u in speech:
+                                if prev_u.who == "unknown":
+                                    prev_u.who = u.who
+                        else:
+                            logger.error(
+                                f"u[{u.u_id}]: multiple who ids in current speech who='{speech[0].who}' vs '{u.who}' using '{speech[0].who}'"
+                            )
+                            u.who = speech[0].who
+                            # raise ValueError(f"u[{u.u_id}]: multiple who ids in current speech who='{speech[0].who}' vs '{u.who}'")
 
                 if not bool(speech) and bool(u.prev_id):
                     logger.warning(f"logic error: {u.u_id} has prev attribute but no previous utterance")
